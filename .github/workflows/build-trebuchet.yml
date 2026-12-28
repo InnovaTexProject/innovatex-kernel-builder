@@ -15,16 +15,16 @@ jobs:
           path: Trebuchet
           fetch-depth: 1
 
+      - name: Setup Android SDK (API 32)
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-32 build-tools;32.0.0'
+
       - name: Setup JDK 8 (AGP 3.5.1)
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '8'
-
-      - name: Setup Android SDK (API 32)
-        uses: android-actions/setup-android@v3
-        with:
-          packages: 'platform-tools platforms;android-32 build-tools;32.0.0'
 
       - name: Fetch AOSP fragments (IconLoader, SharedLibWrapper, prebuilts)
         run: |
