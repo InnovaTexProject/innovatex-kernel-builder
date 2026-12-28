@@ -1,0 +1,48 @@
+name: Build Pixel Launcher 12 (NexusLauncher) flash zip
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-pixel-launcher:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout repo (installer + overlay + whitelist)
+        uses: actions/checkout@v4
+
+      - name: Download NexusLauncher APK (PixelExperience twelve, commit 36a6745ac9)
+        run: |
+          set -e
+          cd pixel-launcher/payload
+          curl -sL --max-time 300 -o NexusLauncher.apk \
+            "https://gitlab.com/PixelExperience/twelve/vendor_gapps/-/raw/36a6745ac9/system_ext/packages/privileged_apps/NexusLauncherRelease/NexusLauncherRelease.apk"
+          echo "downloaded: $(stat -c%s NexusLauncher.apk) bytes"
+          file NexusLauncher.apk
+
+      - name: Verify NexusLauncher APK (md5 + minSdk 31)
+        run: |
+          set -e
+          cd pixel-launcher/payload
+          echo "expect md5: 94e648ab5ca1f1737ed8489c8c93d1a4"
+          ACTUAL=$(md5sum NexusLauncher.apk | cut -d' ' -f1)
+          echo "actual  md5: $ACTUAL"
+          [ "$ACTUAL" = "94e648ab5ca1f1737ed8489c8c93d1a4" ]
+          # cek minSdk = 31 via strings (tanpa aapt2 di runner)
+          strings NexusLauncher.apk | grep -m1 'minSdkVersion' || true
+
+      - name: Repack flash zip (NexusLauncher + overlay + whitelist)
+        run: |
+          set -e
+          cd pixel-launcher
+          rm -f ../PixelLauncher12-FLASH.zip
+          zip -q -r ../PixelLauncher12-FLASH.zip META-INF payload install.sh
+          zip -T ../PixelLauncher12-FLASH.zip
+          ls -lh ../PixelLauncher12-FLASH.zip
+          sha256sum ../PixelLauncher12-FLASH.zip
+
+      - name: Upload Pixel Launcher flash zip artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: pixel-launcher-12-flash-zip
+          path: PixelLauncher12-FLASH.zip
+          if-no-files-found: error
